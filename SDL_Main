@@ -1,0 +1,138 @@
+#include <SDL.h>
+#include <SDL_image.h>
+#include <stdbool.h>
+#include <stdio.h>
+
+SDL_Texture* loadTexture(const char* path, SDL_Renderer* renderer)
+{
+    SDL_Surface* surface = IMG_Load(path);
+
+    if (!surface)
+    {
+        printf("IMG_Load Error: %s\n", IMG_GetError());
+        return NULL;
+    }
+
+    SDL_Texture* texture = SDL_CreateTextureFromSurface(renderer, surface);
+    SDL_FreeSurface(surface);
+
+    return texture;
+}
+
+void drawFramedImage(SDL_Renderer* renderer,
+                     SDL_Texture* image,
+                     int x,
+                     int y,
+                     int w,
+                     int h)
+{
+    
+    SDL_Rect shadow = {x + 10, y + 10, w + 30, h + 30};
+    SDL_SetRenderDrawColor(renderer, 35, 35, 35, 180);
+    SDL_RenderFillRect(renderer, &shadow);
+
+    
+    SDL_Rect frame = {x, y, w + 30, h + 30};
+    SDL_SetRenderDrawColor(renderer, 110, 70, 30, 255);
+    SDL_RenderFillRect(renderer, &frame);
+
+    
+    SDL_Rect matte = {x + 15, y + 15, w, h};
+    SDL_SetRenderDrawColor(renderer, 245, 245, 245, 255);
+    SDL_RenderFillRect(renderer, &matte);
+
+   
+    SDL_Rect imageRect = {x + 22, y + 22, w - 14, h - 14};
+    SDL_RenderCopy(renderer, image, NULL, &imageRect);
+}
+
+int main(int argc, char* argv[])
+{
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        printf("SDL Init Error: %s\n", SDL_GetError());
+        return 1;
+    }
+
+    if (!(IMG_Init(IMG_INIT_JPG | IMG_INIT_PNG)))
+    {
+        printf("SDL_image Init Error: %s\n", IMG_GetError());
+        return 1;
+    }
+
+    SDL_Window* window = SDL_CreateWindow(
+        "Framed Gallery",
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        1400,
+        1000,
+        SDL_WINDOW_SHOWN
+    );
+
+    SDL_Renderer* renderer = SDL_CreateRenderer(
+        window,
+        -1,
+        SDL_RENDERER_ACCELERATED
+    );
+
+    SDL_Texture* wallTexture =
+        loadTexture("images/concretee.png", renderer);
+
+    SDL_Texture* image1 =
+        loadTexture("/Users/mac/Desktop/sdl-test/images/image1.png", renderer);
+
+    SDL_Texture* image2 =
+        loadTexture("/Users/mac/Desktop/sdl-test/images/image2.png", renderer);
+
+    SDL_Texture* image3 =
+        loadTexture("/Users/mac/Desktop/sdl-test/images/image3.png", renderer);
+
+    bool running = true;
+    SDL_Event event;
+
+    while (running)
+    {
+        while (SDL_PollEvent(&event))
+        {
+            if (event.type == SDL_QUIT)
+            {
+                running = false;
+            }
+        }
+
+        SDL_RenderClear(renderer);
+
+        SDL_Rect bgRect = {0, 0, 1400, 1000};
+        SDL_RenderCopy(renderer, wallTexture, NULL, &bgRect);
+
+        drawFramedImage(renderer, image1,
+                        80, 90,
+                        450, 260);
+
+        drawFramedImage(renderer, image2,
+                        820, 90,
+                        450, 260);
+
+        drawFramedImage(renderer, image3,
+                        370, 500,
+                        600, 320);
+
+        SDL_RenderPresent(renderer);
+
+        SDL_Delay(16);
+    }
+
+    SDL_DestroyTexture(wallTexture);
+    SDL_DestroyTexture(image1);
+    SDL_DestroyTexture(image2);
+    SDL_DestroyTexture(image3);
+
+    SDL_DestroyRenderer(renderer);
+    SDL_DestroyWindow(window);
+
+    IMG_Quit();
+    SDL_Quit();
+
+    return 0;
+}
+
